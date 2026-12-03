@@ -1,0 +1,61 @@
+# Blueprint Render — site statique SRF (https://render.com/docs/blueprint-spec)
+# Les sites statiques sont servis par le CDN de Render, avec HTTPS automatique.
+services:
+  - type: web
+    name: srf-site
+    runtime: static
+    branch: main
+    # Aucun build : les fichiers du dossier public/ sont publiés tels quels.
+    buildCommand: echo "Site statique SRF, pas de build"
+    staticPublishPath: ./public
+    previews:
+      generation: manual
+
+    # Domaine personnalisé : décommentez après avoir pointé le DNS vers Render
+    # (Render ajoute automatiquement www.sylvainservice.fr en redirection).
+    # domains:
+    #   - sylvainservice.fr
+
+    headers:
+      # --- Sécurité ---
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://formspree.io; form-action 'self' https://formspree.io; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=()"
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+
+      # --- Cache ---
+      # Pages HTML : toujours revalidées, pour que chaque déploiement soit visible tout de suite.
+      - path: /*.html
+        name: Cache-Control
+        value: no-cache
+      - path: /
+        name: Cache-Control
+        value: no-cache
+      # Polices : ne changent jamais.
+      - path: /assets/fonts/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      # CSS / JS (versionnés par ?v=…) et images.
+      - path: /assets/css/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /assets/js/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /assets/img/*
+        name: Cache-Control
+        value: public, max-age=604800
