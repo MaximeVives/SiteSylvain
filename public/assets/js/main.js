@@ -60,6 +60,63 @@
     });
   })();
 
+  /* ---------- Liens internes (#vision, #contact…) ----------
+     Sur mobile, le défilement doux natif peut s’arrêter en route (barre d’adresse qui
+     réapparaît, ressaut du défilement…). On le lance nous-mêmes, on vérifie qu’il arrive
+     à destination et on termine le trajet si besoin. */
+  (function initAnchors() {
+    var docEl = document.documentElement;
+    var run = 0;
+
+    function goal(el) {
+      var margin = parseFloat(window.getComputedStyle(el).scrollMarginTop) || 0;
+      var max = docEl.scrollHeight - window.innerHeight;
+      return Math.max(0, Math.min(max, Math.round(el.getBoundingClientRect().top + window.scrollY - margin)));
+    }
+    function jump(top) {
+      docEl.style.scrollBehavior = 'auto';
+      window.scrollTo(0, top);
+      docEl.style.scrollBehavior = '';
+    }
+    function scrollToEl(el) {
+      var id = ++run;
+      if (reduceMotion) { jump(goal(el)); return; }
+      var tries = 0, lastY = window.scrollY, lastMove = Date.now(), deadline = Date.now() + 4000;
+      window.scrollTo({ top: goal(el), behavior: 'smooth' });
+      (function watch() {
+        if (id !== run) return;                       // le visiteur a repris la main
+        var y = window.scrollY, g = goal(el), now = Date.now();
+        if (Math.abs(y - g) <= 2) return;             // arrivé
+        if (y !== lastY) { lastY = y; lastMove = now; }
+        if (now > deadline) { jump(g); return; }
+        if (now - lastMove > 250) {                   // arrêté en route
+          if (++tries > 2) { jump(g); return; }
+          lastMove = now;
+          window.scrollTo({ top: g, behavior: 'smooth' });
+        }
+        window.requestAnimationFrame(watch);
+      })();
+    }
+    function cancel() { run++; }
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (type) {
+      window.addEventListener(type, cancel, { passive: true });
+    });
+
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+      var hash = a ? a.getAttribute('href') : '';
+      var el = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+      if (!el) return;
+      e.preventDefault();
+      if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+      scrollToEl(el);
+      // Comme un lien natif : la navigation au clavier et les lecteurs d’écran reprennent à la section.
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+      el.focus({ preventScroll: true });
+    });
+  })();
+
   /* ---------- Apparitions au défilement ---------- */
   (function initReveal() {
     $$('[data-reveal-stagger]').forEach(function (group) {
@@ -193,6 +250,23 @@
     if (prev) prev.addEventListener('click', function () { select(current - 1, false); });
     if (next) next.addEventListener('click', function () { select(current + 1, false); });
     select(0, false);
+
+    /* Images : fondu à l’affichage une fois chargées, et préchargement des onglets masqués
+       (une image « lazy » dans un onglet caché n’est téléchargée qu’au clic). */
+    var imgs = panels.map(function (p) { return $('.panel__img', p); }).filter(Boolean);
+    imgs.forEach(function (img) {
+      function ready() { img.classList.add('is-loaded'); }
+      if (img.complete) ready();
+      else { img.addEventListener('load', ready, { once: true }); img.addEventListener('error', ready, { once: true }); }
+    });
+    function preload() { imgs.forEach(function (img) { img.loading = 'eager'; }); }
+    if (!('IntersectionObserver' in window)) { preload(); return; }
+    var near = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) return;
+      near.disconnect();
+      preload();
+    }, { rootMargin: '100% 0px' });
+    near.observe(root);
   })();
 
   /* ---------- Galerie : carrousel ---------- */
@@ -210,7 +284,7 @@
     var n = slides.length, index = 0;
     var DELAY = 5000;
     var paused = reduceMotion;          // pause choisie par le visiteur
-    var hovering = false, inView = false, holdUntil = 0;
+    var hovering = false, focused = false, inView = false, holdUntil = 0;
     var timer = null, ticking = false, suppressClick = false;
     var lockUntil = 0; // pendant un défilement programmé, l’index ne suit pas la position
 
@@ -245,9 +319,9 @@
       setActive(i);
     }
 
-    /* Défilement automatique (s’arrête au survol, au focus, au toucher, hors écran) */
+    /* Défilement automatique (s’arrête au survol de la souris, au focus clavier, au toucher, hors écran) */
     function tick() {
-      if (paused || hovering || !inView || document.hidden || Date.now() < holdUntil) return;
+      if (paused || hovering || focused || !inView || document.hidden || Date.now() < holdUntil) return;
       goTo(index + 1, true);
     }
     function startTimer() { stopTimer(); timer = window.setInterval(tick, DELAY); }
@@ -259,7 +333,11 @@
       toggle.addEventListener('click', function () {
         paused = !paused;
         toggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
-        if (!paused) startTimer();
+        if (paused) return;
+        // Lecture demandée explicitement : on repart tout de suite, même si le pointeur ou le focus est sur le carrousel.
+        hovering = false; focused = false; holdUntil = 0;
+        goTo(index + 1, true);
+        startTimer();
       });
     }
     if (prev) prev.addEventListener('click', function () { hold(); goTo(index - 1, true); });
@@ -295,10 +373,15 @@
       if (e.key === 'ArrowLeft') { e.preventDefault(); hold(); goTo(index - 1, true); }
     });
 
-    root.addEventListener('mouseenter', function () { hovering = true; });
-    root.addEventListener('mouseleave', function () { hovering = false; });
-    root.addEventListener('focusin', function () { hovering = true; });
-    root.addEventListener('focusout', function () { hovering = false; });
+    // Survol : souris uniquement (sur mobile, un toucher simule un survol qui ne se termine jamais).
+    root.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hovering = true; });
+    root.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hovering = false; });
+    // Focus : clavier uniquement (un toucher ou un clic sur un bouton lui donne aussi le focus).
+    function keyboardFocus(el) {
+      try { return el.matches(':focus-visible'); } catch (err) { return true; }
+    }
+    root.addEventListener('focusin', function (e) { focused = keyboardFocus(e.target); });
+    root.addEventListener('focusout', function (e) { if (!root.contains(e.relatedTarget)) focused = false; });
     vp.addEventListener('touchstart', hold, { passive: true });
 
     /* Glisser à la souris */
@@ -335,8 +418,11 @@
       inView = true;
     }
 
-    var resizeTimer;
+    // Sur mobile, la barre d’adresse change la hauteur à chaque défilement : seule la largeur compte ici.
+    var resizeTimer, lastWidth = window.innerWidth;
     window.addEventListener('resize', function () {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(function () { setPadding(); goTo(index, false); }, 120);
     });
