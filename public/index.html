@@ -27,9 +27,9 @@
 <link rel="preload" href="/assets/fonts/eb-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/manrope-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="/assets/img/hero-1600.webp" imagesrcset="/assets/img/hero-960.webp 960w, /assets/img/hero-1600.webp 1600w" imagesizes="100vw">
-<link rel="stylesheet" href="/assets/css/styles.css?v=2">
+<link rel="stylesheet" href="/assets/css/styles.css?v=3">
 <script src="/assets/js/init.js?v=1"></script>
-<script src="/assets/js/main.js?v=2" defer></script>
+<script src="/assets/js/main.js?v=3" defer></script>
 
 <script type="application/ld+json">
 {
@@ -342,6 +342,27 @@
     </div>
   </div>
 </section>
+
+<!-- ============ PENDULE (entrée de la section contact) ============
+     Décoratif : le balancier suit le défilement. À droite → question à gauche ;
+     à gauche → logo à droite ; au repos → la suite (formulaire) arrive.
+     Les liens #contact mènent directement au formulaire, après le pendule. -->
+<div class="pendulum" aria-hidden="true" data-pendulum>
+  <div class="pendulum__stage">
+    <span class="pendulum__arc"></span>
+    <span class="pendulum__mount"></span>
+    <div class="pendulum__arm" data-pendulum-arm><span class="pendulum__bob"></span></div>
+    <div class="pendulum__sides container">
+      <div class="pendulum__side pendulum__side--left">
+        <p class="pendulum__text" data-pendulum-item="q1">Une question pour votre <em>propriété</em>&nbsp;?</p>
+        <p class="pendulum__text" data-pendulum-item="q2">Un besoin pour votre <em>bien</em>&nbsp;?</p>
+      </div>
+      <div class="pendulum__side pendulum__side--right">
+        <img class="pendulum__logo" data-pendulum-item="logo" src="/assets/img/logo-ivory.svg" alt="" width="142" height="88" loading="lazy" decoding="async">
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- ============ CONTACT ============ -->
 <section class="contact section section--navy" id="contact" aria-labelledby="contact-title">

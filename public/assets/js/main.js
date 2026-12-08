@@ -432,6 +432,51 @@
     startTimer();
   })();
 
+  /* ---------- Contact : pendule piloté par le défilement ----------
+     Deux allers-retours amortis : droite (question 1), gauche (logo),
+     droite (question 2), gauche (logo), puis retour au repos avant le formulaire. */
+  (function initPendulum() {
+    var root = $('[data-pendulum]');
+    if (!root || reduceMotion) return;
+    var stage = $('.pendulum__stage', root);
+    var arm = $('[data-pendulum-arm]', root);
+    var q1 = $('[data-pendulum-item="q1"]', root);
+    var q2 = $('[data-pendulum-item="q2"]', root);
+    var logo = $('[data-pendulum-item="logo"]', root);
+    var AMPLITUDE = 30;   // degrés, au premier balancement
+    var DAMPING = 0.5;    // part de l’amplitude perdue à la fin
+    var SHIFT = 28;       // px : glissement des textes depuis le centre
+    var ticking = false;
+
+    function smoothstep(a, b, x) {
+      var t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    }
+    function show(el, v, dir) {
+      if (!el) return;
+      el.style.opacity = v.toFixed(3);
+      el.style.transform = 'translate3d(' + ((1 - v) * SHIFT * dir).toFixed(1) + 'px,0,0)';
+    }
+    function update() {
+      ticking = false;
+      var r = root.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) return;
+      var drive = root.offsetHeight - stage.offsetHeight;
+      var p = drive > 0 ? Math.max(0, Math.min(1, -r.top / drive)) : 1;
+      var s = Math.sin(4 * Math.PI * p);                 // > 0 : à droite, < 0 : à gauche
+      var angle = AMPLITUDE * (1 - DAMPING * p) * s;
+      arm.style.transform = 'rotate(' + (-angle).toFixed(2) + 'deg)'; // rotate() positif = sens horaire = vers la gauche
+      var v = smoothstep(0.3, 0.85, Math.abs(s));
+      show(q1, s > 0 && p < 0.5 ? v : 0, 1);
+      show(q2, s > 0 && p >= 0.5 ? v : 0, 1);
+      show(logo, s < 0 ? v : 0, -1);
+    }
+    function request() { if (!ticking) { ticking = true; window.requestAnimationFrame(update); } }
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', request);
+    update();
+  })();
+
   /* ---------- Formulaire de contact ---------- */
   (function initForm() {
     var form = $('[data-form]');

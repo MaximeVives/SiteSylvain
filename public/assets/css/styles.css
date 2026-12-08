@@ -378,6 +378,54 @@ html.js .panel__img:not(.is-loaded) { opacity: 0; }
 .carousel [data-carousel-toggle][aria-pressed="true"] .i-pause { display: none; }
 html:not(.js) .carousel__slide img, html:not(.js) .carousel__slide figcaption { opacity: 1; transform: none; }
 
+/* ---------- Pendule (entrée de la section contact) ----------
+   Affiché seulement si JavaScript fonctionne et sans « réduction des animations ».
+   --drive : longueur de défilement pendant laquelle le pendule oscille. */
+.pendulum { display: none; }
+html.js .pendulum {
+  --vh: 100vh;
+  --drive: calc(var(--vh) * 2.4);
+  /* Longueur du balancier : limitée par la hauteur, et par la largeur pour que la masse reste à l’écran (±30°). */
+  --l: clamp(200px, min(var(--vh) * .5, 100vw - 76px), 520px);
+  --bob: 52px;                      /* diamètre de la masse */
+  /* Point d’attache : sous l’en-tête (≈ 100 px), l’ensemble centré dans la hauteur restante. */
+  --pivot: max(100px, 100px + (var(--vh) - 140px - var(--l)) * .4);
+  display: block; position: relative;
+  height: calc(var(--vh) + var(--drive));
+  background: var(--navy); color: var(--ivory);
+}
+@supports (height: 100svh) {
+  html.js .pendulum { --vh: 100svh; }
+}
+.pendulum__stage { position: sticky; top: 0; height: var(--vh); overflow: hidden; }
+.pendulum__mount { position: absolute; left: 50%; top: var(--pivot); width: 64px; height: 1px; margin-left: -32px; background: var(--or); }
+.pendulum__mount::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--or); }
+/* Trajectoire de la masse : arc de cercle limité à ±34° */
+.pendulum__arc {
+  position: absolute; left: 50%; top: var(--pivot);
+  width: calc(var(--l) * 2); height: calc(var(--l) * 2); margin: calc(var(--l) * -1) 0 0 calc(var(--l) * -1);
+  border: 1px dashed rgba(252, 181, 31, .32); border-radius: 50%;
+  clip-path: polygon(50% 50%, 16% 100%, 84% 100%);
+}
+.pendulum__arm {
+  position: absolute; left: 50%; top: var(--pivot);
+  width: 1px; height: var(--l); margin-left: -.5px;
+  background: linear-gradient(var(--or), rgba(252, 181, 31, .55));
+  transform-origin: 50% 0; will-change: transform;
+}
+.pendulum__bob { position: absolute; left: 50%; top: 100%; width: var(--bob); height: var(--bob); margin: calc(var(--bob) / -2) 0 0 calc(var(--bob) / -2); border-radius: 50%; background: var(--or); }
+.pendulum__bob::after { content: ""; position: absolute; inset: -12px; border: 1px solid rgba(252, 181, 31, .45); border-radius: 50%; }
+/* Textes et logo centrés sur la hauteur de la masse en fin de balancement */
+.pendulum__sides { position: absolute; left: 0; right: 0; top: calc(var(--pivot) + var(--l) * .85); transform: translateY(-50%); display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+.pendulum__side { display: grid; justify-items: center; min-width: 0; }
+.pendulum__side > * { grid-area: 1 / 1; }
+.pendulum__side--left { padding-right: 40px; }
+.pendulum__side--right { padding-left: 40px; }
+.pendulum__text { max-width: 8.5em; font-family: var(--serif); font-size: clamp(30px, 4.4vw, 68px); line-height: 1.04; letter-spacing: -.015em; }
+.pendulum__text em { color: var(--miel); }
+.pendulum__logo { width: clamp(110px, 16vw, 230px); }
+html.js .pendulum [data-pendulum-item] { opacity: 0; will-change: opacity, transform; }
+
 /* ---------- Contact ---------- */
 .contact__lead { max-width: 520px; margin: 22px auto 0; font-size: 18px; line-height: 1.7; color: var(--muted-dark); }
 .contact__row { margin-top: 72px; display: flex; flex-wrap: wrap; gap: 56px 88px; }
@@ -472,6 +520,7 @@ html.js .arch[data-reveal].is-in .arch__frame { clip-path: inset(0); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   html.js [data-reveal], html.js [data-reveal] img, html.js .arch[data-reveal] .arch__frame { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+  html.js .pendulum { display: none; }
 }
 
 /* ==========================================================================
@@ -551,6 +600,11 @@ html.js .arch[data-reveal].is-in .arch__frame { clip-path: inset(0); }
   .carousel { margin-top: 36px; }
   .carousel__slide img { height: 380px; max-width: 84vw; }
   .carousel__slide figcaption { font-size: 19px; }
+
+  html.js .pendulum { --bob: 36px; }
+  .pendulum__bob::after { inset: -8px; }
+  .pendulum__side--left { padding-right: 14px; }
+  .pendulum__side--right { padding-left: 14px; }
 
   .contact__row { margin-top: 40px; gap: 40px; }
   .contact__list li { padding: 14px 0; align-items: center; }
