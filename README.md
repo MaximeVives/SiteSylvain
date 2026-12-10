@@ -1,13 +1,14 @@
-# SRF — Private Property Care · site vitrine
+# SRF — Conciergerie privée · site vitrine
 
-Site statique en une page (HTML, CSS, JavaScript sans dépendance), prêt à être publié sur [Render](https://render.com) comme **Static Site** gratuit, avec CDN et HTTPS.
+Site statique en une page, en français (`/`) et en anglais (`/en/`) (HTML, CSS, JavaScript sans dépendance), prêt à être publié sur [Render](https://render.com) comme **Static Site** gratuit, avec CDN et HTTPS.
 
 ```
 srf-site/
 ├── render.yaml              Blueprint Render (publication, en-têtes de sécurité et de cache)
 ├── README.md
 └── public/                  ← dossier publié
-    ├── index.html           Page d’accueil (one-page)
+    ├── index.html           Page d’accueil en français (one-page)
+    ├── en/index.html        La même page en anglais
     ├── mentions-legales.html
     ├── 404.html             Servie automatiquement par Render pour les adresses inconnues
     ├── robots.txt · sitemap.xml · site.webmanifest
@@ -19,16 +20,20 @@ srf-site/
         └── img/             Logos SVG, photos WebP en plusieurs tailles, image de partage
 ```
 
-## 1. À compléter avant la mise en ligne
+## 1. Coordonnées et contenus à tenir à jour
+
+Les deux pages (`public/index.html` et `public/en/index.html`) ont la même structure : **toute modification de contenu est à reporter dans les deux fichiers.**
 
 | Où | Quoi |
 | --- | --- |
-| `public/index.html`, section Contact | `[VOTRE TÉLÉPHONE]` et le lien `tel:+33000000000`, `[VOTRE E-MAIL]` et le lien `mailto:`, `[ZONE D’INTERVENTION]` |
-| `public/index.html`, balise `<form>` | `data-mailto="contact@sylvainservice.fr"` : adresse **à confirmer**. Optionnel : `action` (voir §3) |
-| `public/mentions-legales.html` | Tous les éléments entre crochets (raison sociale, SIRET, adresse, directeur de publication, durée de conservation…) |
+| Hero (« Ligne directe ») et section Contact | Téléphone : le texte affiché et le lien `tel:+33672871187` |
+| Section Contact | E-mail (`mailto:`), zone d’intervention, disponibilité |
+| Balise `<form>` | `data-mailto="srf.villacare@gmail.com"` : adresse de réception. Optionnel : `action` (voir §3) |
+| Balise `<script type="application/ld+json">` | Téléphone, e-mail et zone repris pour les moteurs de recherche |
+| `public/mentions-legales.html` | Raison sociale, SIRET, adresse, coordonnées |
 | `render.yaml` | Décommenter `domains:` une fois le domaine prêt (voir §2.3) |
 
-Astuce : rechercher `[` dans les deux fichiers HTML pour ne rien oublier.
+**Langue d’échange affichée** (bloc « Dans votre langue » et ligne « Langues ») : elle s’adapte à la langue du navigateur du visiteur, parmi français, anglais, italien et russe ; toute autre langue affiche « anglais ». Le réglage est dans `public/assets/js/main.js` (`initSpokenLanguage`). Sans JavaScript, la page affiche « français, anglais et russe ».
 
 ## 2. Publier sur Render
 
@@ -62,18 +67,18 @@ Chaque `git push` sur `main` redéploie automatiquement.
 ## 3. Formulaire de contact
 Un site statique ne peut pas envoyer d’e-mail lui-même. Deux modes sont prévus :
 
-- **Par défaut (aucune configuration)** : sans attribut `action`, le bouton ouvre la messagerie du visiteur avec la demande pré-remplie, adressée à `data-mailto`.
+- **Par défaut (aucune configuration)** : sans attribut `action`, le bouton « Être rappelé » ouvre la messagerie du visiteur avec la demande pré-remplie, adressée à `data-mailto`.
 - **Envoi direct (recommandé)** : créer un formulaire gratuit sur [Formspree](https://formspree.io), puis ajouter son adresse dans un attribut `action` :
   ```html
-  <form class="contact-form" action="https://formspree.io/f/XXXXXXX" method="post" …>
+  <form class="form" action="https://formspree.io/f/XXXXXXX" method="post" …>
   ```
-  Le message de confirmation s’affiche sur la page, sans rechargement. Un champ piège anti-robots est déjà en place.
+  À faire dans les deux pages (FR et EN). Le message « Merci. » remplace alors le formulaire, sans rechargement. Un champ piège anti-robots est déjà en place.
 
 Autre service que Formspree ? Remplacer `https://formspree.io` dans la ligne `Content-Security-Policy` de `render.yaml` (`connect-src` et `form-action`) par l’adresse du service.
 
 ## 4. Mettre à jour le site
 - Modifier les fichiers dans `public/`, puis `git commit` et `git push`.
-- Après une modification de `styles.css` ou `main.js`, incrémenter le numéro de version dans `index.html` (`?v=1` → `?v=2`) pour que les visiteurs reçoivent la nouvelle version.
+- Après une modification de `styles.css` ou `main.js`, incrémenter le numéro de version dans les pages HTML (`?v=4` → `?v=5`) pour que les visiteurs reçoivent la nouvelle version.
 - Photos : les visuels proviennent de la charte. Pour de meilleures photos (photos HD prises sur place), les exporter en WebP sous le même nom et aux mêmes tailles (ex. `hero-1600.webp` et `hero-960.webp`).
 
 ## 5. Tester en local
@@ -83,10 +88,11 @@ python3 -m http.server 8080 --directory public
 ```
 
 ## 6. Ce qui est inclus
-- **Animations** : apparition des titres au chargement, apparitions au défilement (fondu, montée, dévoilement des photos), compteurs 30 / 01 / 03, glissement des grands mots de la section Vision, bandeau défilant sur mobile. Toutes sont coupées si le visiteur a demandé de réduire les animations dans son système.
-- **Carrousel « Des maisons habitées, prêtes à accueillir »** : 8 photos, défilement automatique toutes les 5 s (pause au survol, au toucher et via le bouton pause), flèches, clavier (← →), glisser à la souris ou au doigt.
-- **Services** : onglets accessibles au clavier, flèches et barre de progression.
-- **Responsive** : desktop, tablette et mobile avec menu plein écran.
+- **Deux langues** : page française et page anglaise, sélecteur FR / EN dans la navigation, balises `hreflang` et sitemap bilingue.
+- **Animations** : rideau d’ouverture avec le logo (une fois par session), apparition des titres, apparitions au défilement, bandeau défilant, léger effet de profondeur sur la photo de la section Approche. Toutes sont coupées si le visiteur a demandé de réduire les animations dans son système.
+- **Activités** : cinq métiers en accordéon (survol, clic ou clavier), chacun avec sa photo.
+- **Contact** : numéro cliquable, formulaire « Être rappelé » avec champ piège anti-robots et consentement RGPD.
+- **Responsive** : desktop, tablette et mobile (sur petit écran, la navigation se réduit au logo, au sélecteur de langue et au bouton d’appel).
 - **Respect de la vie privée** : polices hébergées sur le site, aucun cookie, aucun traceur.
 - **SEO** : titre, description, Open Graph (image de partage), données structurées, sitemap, robots.txt.
-- **Sécurité** : Content-Security-Policy stricte, HSTS, anti-clickjacking.
+- **Sécurité** : Content-Security-Policy stricte (aucun style ni script en ligne), HSTS, anti-clickjacking.
